@@ -1,0 +1,120 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Enumération des rôles utilisateurs
+enum RoleUtilisateur {
+  SUPER_ADMIN
+  ADMIN
+  CAISSIER
+}
+
+// Enumération des statuts d'entreprise
+enum StatutEntreprise {
+  EN_ATTENTE
+  APPROUVEE
+  REJETEE
+}
+
+model Entreprise {
+  id            Int      @id @default(autoincrement())
+  nom           String
+  email         String?
+  telephone     String?
+  devise        String
+  typePeriode   String
+  adresse       String?
+  couleur       String   @default("#3B82F6")
+  logo      String? @db.LongText
+  dateCreation  DateTime @default(now())
+  statut        StatutEntreprise @default(EN_ATTENTE)
+  utilisateurs  Utilisateur[]
+  employes      Employe[]
+  cyclesPaie    CyclePaie[]
+}
+
+model Utilisateur {
+  id            Int      @id @default(autoincrement())
+  prenom        String
+  nom           String
+  email         String   @unique
+  motDePasse    String
+  role          RoleUtilisateur
+  entrepriseId  Int?
+  entreprise    Entreprise? @relation(fields: [entrepriseId], references: [id])
+  avatar        String?  // URL or path to avatar image
+  dateCreation  DateTime @default(now())
+}
+
+model Employe {
+  id            Int      @id @default(autoincrement())
+  nomComplet    String
+  poste         String
+  typeContrat   String
+  tauxSalaire   Float
+  coordBancaire String?
+  actif         Boolean  @default(true)
+  entrepriseId  Int
+  entreprise    Entreprise @relation(fields: [entrepriseId], references: [id])
+  bulletins     Bulletin[]
+  pointages     Pointage[]
+  dateCreation  DateTime @default(now())
+}
+
+model CyclePaie {
+  id           Int      @id @default(autoincrement())
+  entrepriseId Int
+  entreprise   Entreprise @relation(fields: [entrepriseId], references: [id])
+  nom          String   @default("Cycle")
+  typePeriode  String
+  dateDebut    DateTime
+  dateFin      DateTime
+  statut       String // BROUILLON, APPROUVE, CLOTURE
+  bulletins    Bulletin[]
+}
+
+model Bulletin {
+  id           Int      @id @default(autoincrement())
+  employeId    Int
+  employe      Employe  @relation(fields: [employeId], references: [id], onDelete: Cascade)
+  cyclePaieId  Int
+  cyclePaie    CyclePaie @relation(fields: [cyclePaieId], references: [id])
+  brut         Float
+  deductions   Float
+  net          Float
+  statut       String // BROUILLON, APPROUVE, CLOTURE
+  paiements    Paiement[]
+}
+
+model Paiement {
+  id           Int      @id @default(autoincrement())
+  bulletinId   Int
+  bulletin     Bulletin @relation(fields: [bulletinId], references: [id])
+  montant      Float
+  modePaiement String
+  datePaiement DateTime @default(now())
+}
+
+model Pointage {
+  id           Int      @id @default(autoincrement())
+  employeId    Int
+  employe      Employe  @relation(fields: [employeId], references: [id], onDelete: Cascade)
+  date         DateTime
+  heureArrivee DateTime?
+  heureDepart  DateTime?
+  totalHeures  Float?   // en heures
+  statut       String   @default("PRESENT") // PRESENT, ABSENT, RETARD, etc.
+  commentaires String?
+}
+

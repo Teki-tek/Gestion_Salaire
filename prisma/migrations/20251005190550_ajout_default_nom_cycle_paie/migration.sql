@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `CyclePaie` ADD COLUMN `nom` VARCHAR(191) NOT NULL DEFAULT 'Cycle';
